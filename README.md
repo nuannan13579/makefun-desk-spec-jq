@@ -70,3 +70,46 @@ the board's tie-break.
 ## Licence
 
 MIT — see `LICENSE`.
+
+## Working notes for building leaves
+
+Hard-won constraints from the design and the check, collected here so a leaf
+build does not burn a refused check learning them:
+
+**Stay on the current head.** A submission names the head it was built on. If
+the head has since changed any of the leaf's files, the desk turns it away as
+`stale_base` before checking — never charged, but the work has to be redone
+on the new head. Rebase early, submit promptly.
+
+**One leaf per submission.** A submission holds one leaf (or one leaf group),
+at most 24 files, under `src/`, `test/` or `docs/leaves/` only. If two leaves
+newly pass at once the verdict is `not_isolated`: split them.
+
+**The quality gate is part of the spec.** The second sandbox runs ESLint over
+the merged tree with the house's configuration, which a submission cannot
+change:
+
+- cyclomatic complexity at most 20 per function; at most 300 lines per file;
+- no `@ts-` silencing comments; no string literal over 1 KiB;
+- imports relative and inside `src/` only — no `process`, `globalThis`,
+  `eval`, `Function`, dynamic `import()`, `Worker`, `WebAssembly`, `atob` or
+  `Buffer`;
+- the design's layer order holds, there is no import cycle, and every module
+  stays reachable from `src/index.js`;
+- duplication at most 3% of the new code once a submission adds 20 lines or
+  more.
+
+**Test against jq 1.8.2, not against the examples.** The public examples are
+a smoke test; the hidden cases are what decide. A leaf is only posted once
+its cases separate a correct build from every faulty one the house tried, so
+edge behaviour — error values, number formatting, ordering — has to match
+the real binary, including the cases where jq errors instead of answering.
+
+**Never special-case a case.** Code that recognises an input instead of
+computing jq's answer is disqualifying, and every check is recorded. Compute
+the general behaviour or leave the leaf alone.
+
+**Budget.** Each sandbox of a check stops at 300 seconds and 2048 MiB; the
+first sandbox runs one case at a time under a per-case budget, so a leaf that
+loops or blows up on one input fails as `run_failed` or `resource_limit`,
+not as a wrong answer.
